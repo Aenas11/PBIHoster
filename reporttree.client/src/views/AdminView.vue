@@ -77,11 +77,15 @@ import PerformanceDashboard from '../components/Admin/PerformanceDashboard.vue'
 }
 
 .admin-panels {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
     gap: 2rem;
     align-items: flex-start;
     margin-top: 2rem;
+}
+
+.admin-panels > :deep(*) {
+    min-width: 0;
 }
 
 .tab-content {

@@ -4,13 +4,15 @@
         <div class="controls">
             <cds-text-input :value="term" @input="(e: Event) => (term = (e.target as HTMLInputElement).value)"
                 label="Search" placeholder="Search users" :disabled="loading"></cds-text-input>
-            <cds-button kind="primary" @click="search" :disabled="loading">
-                {{ loading ? 'Loading...' : 'Search' }}
-            </cds-button>
-            <cds-button kind="ghost" @click="openCreate" :disabled="loading">Create User</cds-button>
-            <cds-button kind="tertiary" @click="requireAdminMfa" :disabled="loading">
-                Require MFA for enrolled Admins
-            </cds-button>
+            <div class="control-actions">
+                <cds-button kind="primary" @click="search" :disabled="loading">
+                    {{ loading ? 'Loading...' : 'Search' }}
+                </cds-button>
+                <cds-button kind="ghost" @click="openCreate" :disabled="loading">Create User</cds-button>
+                <cds-button kind="tertiary" @click="requireAdminMfa" :disabled="loading">
+                    Require MFA for enrolled Admins
+                </cds-button>
+            </div>
         </div>
 
         <cds-table v-if="users.length > 0" class="users-table">
@@ -162,41 +164,41 @@ async function save() {
             mfaRequired: form.mfaRequired
         }
 
-        async function resetMfa() {
-            if (!confirm(`Reset MFA for "${form.username}"? They will need to enroll again.`)) return
-            try {
-                loading.value = true
-                await adminService.resetUserMfa(form.username)
-                form.mfaEnabled = false
-                form.mfaRequired = false
-                await search()
-            } catch (err) {
-                error.value = err instanceof Error ? err.message : 'Failed to reset MFA'
-            } finally {
-                loading.value = false
-            }
-
-            async function requireAdminMfa() {
-                if (!confirm('Require MFA for every enrolled Admin user? Unenrolled users will be skipped.')) return
-                try {
-                    loading.value = true
-                    const result = await adminService.requireMfaForRole('Admin')
-                    await search()
-                    error.value = `Updated ${result.updated} admin account(s); skipped ${result.skipped} without MFA.`
-                } catch (err) {
-                    error.value = err instanceof Error ? err.message : 'Failed to require MFA for Admin users'
-                } finally {
-                    loading.value = false
-                }
-            }
-        }
-
         await adminService.upsertUser(payload)
         await search()
         showModal.value = false
     } catch (err) {
         error.value = err instanceof Error ? err.message : 'Failed to save user'
         console.error('Error saving user:', err)
+    } finally {
+        loading.value = false
+    }
+}
+
+async function resetMfa() {
+    if (!confirm(`Reset MFA for "${form.username}"? They will need to enroll again.`)) return
+    try {
+        loading.value = true
+        await adminService.resetUserMfa(form.username)
+        form.mfaEnabled = false
+        form.mfaRequired = false
+        await search()
+    } catch (err) {
+        error.value = err instanceof Error ? err.message : 'Failed to reset MFA'
+    } finally {
+        loading.value = false
+    }
+}
+
+async function requireAdminMfa() {
+    if (!confirm('Require MFA for every enrolled Admin user? Unenrolled users will be skipped.')) return
+    try {
+        loading.value = true
+        const result = await adminService.requireMfaForRole('Admin')
+        await search()
+        error.value = `Updated ${result.updated} admin account(s); skipped ${result.skipped} without MFA.`
+    } catch (err) {
+        error.value = err instanceof Error ? err.message : 'Failed to require MFA for Admin users'
     } finally {
         loading.value = false
     }
@@ -228,18 +230,39 @@ search()
     padding: 12px;
     border: 1px solid #ddd;
     border-radius: 6px;
-    width: 540px;
+    width: min(720px, 100%);
+    box-sizing: border-box;
 }
 
 .controls {
     display: flex;
-    gap: 8px;
-    align-items: end;
-    margin-bottom: 8px
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: flex-end;
+    margin-bottom: 0.5rem;
+}
+
+.controls > cds-text-input {
+    flex: 1 1 240px;
+}
+
+.control-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: flex-end;
+}
+
+.control-actions cds-button,
+.controls cds-button {
+    margin-bottom: 0;
 }
 
 .users-table {
-    margin-top: 12px
+    display: block;
+    width: 100%;
+    margin-top: 0.75rem;
+    overflow-x: auto;
 }
 
 .error-message {

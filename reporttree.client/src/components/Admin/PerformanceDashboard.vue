@@ -52,16 +52,45 @@
         </div>
 
         <section v-if="snapshot" class="alerts">
-            <h3>Recent performance alerts</h3>
-            <p v-if="snapshot.alerts.length === 0">No latency or server-error alerts in the current window.</p>
-            <div v-for="alert in snapshot.alerts.slice(0, 20)" :key="alert.timestamp + alert.operation"
-                class="alert-row">
-                <span class="alert-category">{{ alert.category }}</span>
-                <span>{{ alert.operation }}</span>
-                <span>{{ alert.message }}</span>
-                <strong>{{ formatMs(alert.durationMs) }}</strong>
-                <time>{{ new Date(alert.timestamp).toLocaleTimeString() }}</time>
+            <div class="alerts-heading">
+                <div>
+                    <h3>Recent performance alerts</h3>
+                    <p>{{ snapshot.alerts.length }} alert{{ snapshot.alerts.length === 1 ? '' : 's' }} in the current window</p>
+                </div>
+                <span class="alert-count">{{ snapshot.alerts.length }}</span>
             </div>
+            <p v-if="snapshot.alerts.length === 0" class="alerts-empty">
+                No latency or server-error alerts in the current window.
+            </p>
+            <cds-table v-else class="alerts-table">
+                <cds-table-head>
+                    <cds-table-header-row>
+                        <cds-table-header-cell class="category-column">Source</cds-table-header-cell>
+                        <cds-table-header-cell class="operation-column">Operation</cds-table-header-cell>
+                        <cds-table-header-cell class="message-column">Reason</cds-table-header-cell>
+                        <cds-table-header-cell class="duration-column">Duration</cds-table-header-cell>
+                        <cds-table-header-cell class="time-column">Time</cds-table-header-cell>
+                    </cds-table-header-row>
+                </cds-table-head>
+                <cds-table-body>
+                    <cds-table-row v-for="alert in snapshot.alerts.slice(0, 20)"
+                        :key="alert.timestamp + alert.operation">
+                        <cds-table-cell class="category-column">
+                            <cds-tag type="red" size="sm">{{ formatCategory(alert.category) }}</cds-tag>
+                        </cds-table-cell>
+                        <cds-table-cell class="operation-column">
+                            <span class="operation-text" :title="alert.operation">{{ alert.operation }}</span>
+                        </cds-table-cell>
+                        <cds-table-cell class="message-column">{{ alert.message }}</cds-table-cell>
+                        <cds-table-cell class="duration-column">
+                            <strong>{{ formatMs(alert.durationMs) }}</strong>
+                        </cds-table-cell>
+                        <cds-table-cell class="time-column">
+                            <time :datetime="alert.timestamp">{{ formatTime(alert.timestamp) }}</time>
+                        </cds-table-cell>
+                    </cds-table-row>
+                </cds-table-body>
+            </cds-table>
         </section>
     </section>
 </template>
@@ -75,6 +104,8 @@ import {
     type ProcessPerformance
 } from '@/services/performance.service'
 import '@carbon/web-components/es/components/button/index.js'
+import '@carbon/web-components/es/components/data-table/index.js'
+import '@carbon/web-components/es/components/tag/index.js'
 
 const loading = ref(false)
 const error = ref('')
@@ -89,6 +120,18 @@ const seriesList = computed(() => snapshot.value ? [
 
 function formatMs(value: number): string {
     return value >= 1000 ? `${(value / 1000).toFixed(2)} s` : `${value.toFixed(0)} ms`
+}
+
+function formatCategory(value: string): string {
+    return value === 'powerbi' ? 'Power BI' : value.toUpperCase()
+}
+
+function formatTime(value: string): string {
+    return new Intl.DateTimeFormat(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    }).format(new Date(value))
 }
 
 function formatBytes(value: number): string {
@@ -196,7 +239,7 @@ dd {
     border-top: 1px solid var(--cds-border-subtle-01);
 }
 
-.operations div, .alert-row {
+.operations div {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.75rem;
@@ -211,16 +254,106 @@ dd {
 
 .alerts {
     margin-top: 1.5rem;
+    padding: 1rem;
+    border: 1px solid var(--cds-border-subtle-01);
+    background: var(--cds-layer-01);
 }
 
-.alert-row {
-    grid-template-columns: 80px minmax(120px, 1fr) minmax(160px, 2fr) auto auto;
-    border-top: 1px solid var(--cds-border-subtle-01);
+.alerts-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
 }
 
-.alert-category {
-    color: var(--cds-support-error);
-    text-transform: uppercase;
+.alerts-heading h3,
+.alerts-heading p {
+    margin: 0;
+}
+
+.alerts-heading p {
+    margin-top: 0.25rem;
+    color: var(--cds-text-secondary);
+    font-size: 0.875rem;
+}
+
+.alert-count {
+    min-width: 2rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 1rem;
+    background: var(--cds-support-error, #da1e28);
+    color: white;
+    text-align: center;
+    font-weight: 600;
+}
+
+.alerts-empty {
+    margin: 0;
+    padding: 1.5rem;
+    border: 1px dashed var(--cds-border-subtle-01);
+    color: var(--cds-text-secondary);
+    text-align: center;
+}
+
+.alerts-table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+}
+
+.alerts-table :deep(table) {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.alerts-table :deep(cds-table-cell),
+.alerts-table :deep(cds-table-header-cell) {
+    vertical-align: middle;
+}
+
+.category-column {
+    width: 6rem;
+}
+
+.operation-column {
+    width: 42%;
+}
+
+.message-column {
+    width: 28%;
+}
+
+.duration-column,
+.time-column {
+    width: 6.5rem;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.operation-text {
+    display: block;
+    overflow: hidden;
+    color: var(--cds-text-primary);
+    font-family: var(--cds-font-mono, monospace);
+    font-size: 0.8125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+    .alerts-table {
+        margin-inline: -0.5rem;
+        width: calc(100% + 1rem);
+    }
+
+    .operation-column {
+        min-width: 18rem;
+    }
+
+    .message-column {
+        min-width: 12rem;
+    }
 }
 
 .error-message {

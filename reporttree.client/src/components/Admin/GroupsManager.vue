@@ -26,10 +26,12 @@
         <div class="controls">
             <cds-text-input :value="term" @input="(e: Event) => (term = (e.target as HTMLInputElement).value)"
                 label="Search" placeholder="Search groups" :disabled="loading"></cds-text-input>
-            <cds-button kind="primary" @click="search" :disabled="loading">
-                {{ loading ? 'Loading...' : 'Search' }}
-            </cds-button>
-            <cds-button kind="ghost" @click="openCreate" :disabled="loading">Create Group</cds-button>
+            <div class="control-actions">
+                <cds-button kind="primary" @click="search" :disabled="loading">
+                    {{ loading ? 'Loading...' : 'Search' }}
+                </cds-button>
+                <cds-button kind="ghost" @click="openCreate" :disabled="loading">Create Group</cds-button>
+            </div>
         </div>
 
         <cds-table v-if="groups.length > 0" class="groups-table">
@@ -366,28 +368,48 @@ loadSyncStatus()
     padding: 12px;
     border: 1px solid #ddd;
     border-radius: 6px;
-    width: 420px;
+    width: min(520px, 100%);
+    box-sizing: border-box;
 }
 
 .controls {
     display: flex;
-    gap: 8px;
-    align-items: end;
-    margin-bottom: 8px
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: flex-end;
+    margin-bottom: 0.5rem;
+}
+
+.controls > cds-text-input {
+    flex: 1 1 220px;
+}
+
+.control-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: flex-end;
 }
 
 .groups-table {
-    margin-top: 12px
+    display: block;
+    width: 100%;
+    margin-top: 0.75rem;
+    overflow-x: auto;
 }
 
 .directory-sync {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 1rem;
     padding: 0.75rem;
     margin: 0.75rem 0;
     border: 1px solid var(--cds-border-subtle-01, #c6c6c6);
+}
+
+.directory-sync > cds-button {
+    flex: 0 0 auto;
 }
 
 .directory-sync p {
