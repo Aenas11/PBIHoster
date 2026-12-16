@@ -44,6 +44,8 @@ interface ExternalAuthProviderResponse {
     enabled: boolean
     defaultRole: string
     groupSyncEnabled: boolean
+    directorySyncEnabled: boolean
+    directorySyncIntervalMinutes: number
     groupClaimType: string
     removeUnmappedGroupMemberships: boolean
     groupMappings: ExternalGroupMapping[]
@@ -285,6 +287,21 @@ function onExternalGroupSyncToggle(providerId: string, event: CustomEvent) {
         return
     }
 
+    function onDirectorySyncToggle(providerId: string, event: CustomEvent) {
+        const provider = externalAuthProviders.value.find(p => p.providerId === providerId)
+        if (provider) {
+            provider.directorySyncEnabled = Boolean(event.detail?.checked ?? event.detail?.value)
+        }
+    }
+
+    function onDirectorySyncIntervalInput(providerId: string, event: Event) {
+        const provider = externalAuthProviders.value.find(p => p.providerId === providerId)
+        if (provider) {
+            const value = Number((event.target as HTMLInputElement).value)
+            provider.directorySyncIntervalMinutes = Number.isFinite(value) ? Math.max(5, value) : 1440
+        }
+    }
+
     provider.groupSyncEnabled = Boolean(event.detail?.checked ?? event.detail?.value)
 }
 
@@ -341,6 +358,8 @@ async function saveExternalAuthMappings() {
                 providerId: provider.providerId,
                 defaultRole: provider.defaultRole,
                 groupSyncEnabled: provider.groupSyncEnabled,
+                directorySyncEnabled: provider.directorySyncEnabled,
+                directorySyncIntervalMinutes: provider.directorySyncIntervalMinutes,
                 groupClaimType: provider.groupClaimType || 'groups',
                 removeUnmappedGroupMemberships: provider.removeUnmappedGroupMemberships,
                 groupMappings: parsePairLines(provider.groupMappingsText).map(pair => ({
@@ -721,6 +740,17 @@ onMounted(() => {
                                 @cds-toggle-changed="onExternalGroupSyncToggle(provider.providerId, $event)">
                                 Enable external group to internal group synchronization
                             </cds-toggle>
+                            <cds-toggle :checked="provider.directorySyncEnabled"
+                                @cds-toggle-changed="onDirectorySyncToggle(provider.providerId, $event)">
+                                Synchronize memberships from Microsoft Entra ID on a schedule
+                            </cds-toggle>
+                            <cds-text-input label="Directory sync interval (minutes)" type="number" min="5" max="10080"
+                                :value="provider.directorySyncIntervalMinutes"
+                                @input="onDirectorySyncIntervalInput(provider.providerId, $event)"></cds-text-input>
+                            <p class="setting-help">
+                                Requires application permissions for Microsoft Graph GroupMember.Read.All and
+                                User.Read.All. The provider client secret is read from server configuration.
+                            </p>
                             <cds-text-input label="Group claim type" :value="provider.groupClaimType"
                                 @input="onExternalGroupClaimTypeInput(provider.providerId, $event)"
                                 placeholder="groups"></cds-text-input>

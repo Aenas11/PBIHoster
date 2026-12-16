@@ -48,6 +48,22 @@ public class ExternalGroupSyncService
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var existingGroups = (await _groupRepository.GetAllAsync()).ToList();
+        foreach (var groupName in managedGroups)
+        {
+            if (existingGroups.Any(group => string.Equals(group.Name, groupName, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var group = new Group
+            {
+                Name = groupName,
+                Description = $"Managed by external provider {provider.DisplayName}"
+            };
+            group.Id = await _groupRepository.CreateAsync(group);
+            existingGroups.Add(group);
+        }
+
         foreach (var group in existingGroups)
         {
             var isManaged = managedGroups.Contains(group.Name);

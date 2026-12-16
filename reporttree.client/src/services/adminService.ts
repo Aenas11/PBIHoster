@@ -1,5 +1,11 @@
 import { api } from './api'
-import type { AppUser, Group, UpsertUserRequest } from '../types/admin'
+import type {
+    AppUser,
+    DirectorySyncResult,
+    DirectorySyncStatus,
+    Group,
+    UpsertUserRequest
+} from '../types/admin'
 
 export const adminService = {
     async searchUsers(term: string = ''): Promise<AppUser[]> {
@@ -39,5 +45,14 @@ export const adminService = {
 
     async removeGroupMember(groupId: number, username: string): Promise<void> {
         await api.delete(`/admin/groups/${groupId}/members/${encodeURIComponent(username)}`)
+    },
+
+    async syncDirectory(providerId?: string): Promise<DirectorySyncResult[]> {
+        const query = providerId ? `?providerId=${encodeURIComponent(providerId)}` : ''
+        return api.post<DirectorySyncResult[]>(`/admin/directory-sync${query}`, {})
+    },
+
+    async getDirectorySyncStatus(): Promise<DirectorySyncStatus[]> {
+        return api.get<DirectorySyncStatus[]>('/admin/directory-sync/status')
     }
 }

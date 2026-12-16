@@ -153,9 +153,16 @@ public class SettingsController : ControllerBase
         [FromBody] ExternalAuthAdminConfigUpdateRequest request,
         [FromServices] ExternalAuthConfigurationService externalAuthConfigurationService)
     {
-        var username = User.Identity?.Name ?? "Unknown";
-        await externalAuthConfigurationService.SaveAdminConfigsAsync(request, username);
-        await _auditLogService.LogAsync("UPDATE", "Setting:Security.ExternalAuth.ProviderOverrides", "Updated external auth mapping overrides");
-        return Ok();
+        try
+        {
+            var username = User.Identity?.Name ?? "Unknown";
+            await externalAuthConfigurationService.SaveAdminConfigsAsync(request, username);
+            await _auditLogService.LogAsync("UPDATE", "Setting:Security.ExternalAuth.ProviderOverrides", "Updated external auth mapping overrides");
+            return Ok();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 }

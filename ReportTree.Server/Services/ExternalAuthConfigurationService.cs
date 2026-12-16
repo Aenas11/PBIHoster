@@ -32,6 +32,8 @@ public class ExternalAuthConfigurationService
 
             provider.DefaultRole = NormalizeRole(providerOverride.DefaultRole, provider.DefaultRole);
             provider.GroupSyncEnabled = providerOverride.GroupSyncEnabled;
+            provider.DirectorySyncEnabled = providerOverride.DirectorySyncEnabled;
+            provider.DirectorySyncIntervalMinutes = Math.Clamp(providerOverride.DirectorySyncIntervalMinutes, 5, 10080);
             provider.GroupClaimType = string.IsNullOrWhiteSpace(providerOverride.GroupClaimType)
                 ? provider.GroupClaimType
                 : providerOverride.GroupClaimType.Trim();
@@ -89,10 +91,24 @@ public class ExternalAuthConfigurationService
                 continue;
             }
 
+            if (provider.DirectorySyncEnabled && !provider.GroupSyncEnabled)
+            {
+                throw new ArgumentException(
+                    $"Provider '{provider.ProviderId}' must enable group synchronization before directory synchronization.");
+            }
+
+            if (provider.DirectorySyncEnabled && provider.GroupMappings.Count == 0)
+            {
+                throw new ArgumentException(
+                    $"Provider '{provider.ProviderId}' requires at least one group mapping for directory synchronization.");
+            }
+
             overrides[provider.ProviderId] = new ExternalProviderOverride
             {
                 DefaultRole = NormalizeRole(provider.DefaultRole, "Viewer"),
                 GroupSyncEnabled = provider.GroupSyncEnabled,
+                DirectorySyncEnabled = provider.DirectorySyncEnabled,
+                DirectorySyncIntervalMinutes = provider.DirectorySyncIntervalMinutes,
                 GroupClaimType = provider.GroupClaimType?.Trim() ?? "groups",
                 RemoveUnmappedGroupMemberships = provider.RemoveUnmappedGroupMemberships,
                 GroupMappings = provider.GroupMappings
@@ -147,6 +163,8 @@ public class ExternalAuthConfigurationService
             provider.Enabled,
             provider.DefaultRole,
             provider.GroupSyncEnabled,
+            provider.DirectorySyncEnabled,
+            provider.DirectorySyncIntervalMinutes,
             provider.GroupClaimType,
             provider.RemoveUnmappedGroupMemberships,
             provider.GroupMappings.Select(m => new ExternalGroupMappingDto(m.ExternalGroup, m.InternalGroup)).ToList(),
@@ -167,6 +185,8 @@ public class ExternalAuthConfigurationService
     {
         public string DefaultRole { get; set; } = "Viewer";
         public bool GroupSyncEnabled { get; set; }
+        public bool DirectorySyncEnabled { get; set; }
+        public int DirectorySyncIntervalMinutes { get; set; } = 1440;
         public string GroupClaimType { get; set; } = "groups";
         public bool RemoveUnmappedGroupMemberships { get; set; }
         public List<ExternalGroupMappingDto> GroupMappings { get; set; } = new();

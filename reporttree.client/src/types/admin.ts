@@ -19,3 +19,22 @@ export interface UpsertUserRequest {
     roles?: string[]
     groups?: string[]
 }
+
+export interface DirectorySyncResult {
+    providerId: string
+    success: boolean
+    groupsUpdated: number
+    usersAffected: number
+    error?: string
+}
+
+export interface DirectorySyncStatus {
+    providerId: string
+    running: boolean
+    lastStartedUtc?: string
+    lastCompletedUtc?: string
+    lastSucceededUtc?: string
+    lastError?: string
+    groupsUpdated: number
+    usersAffected: number
+}

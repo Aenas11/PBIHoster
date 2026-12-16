@@ -15,10 +15,15 @@ public class AuditLogService
         _httpContextAccessor = httpContextAccessor;
     }
 
-    public async Task LogAsync(string action, string resource, string details = "", bool success = true)
+    public async Task LogAsync(
+        string action,
+        string resource,
+        string details = "",
+        bool success = true,
+        string? usernameOverride = null)
     {
         var context = _httpContextAccessor.HttpContext;
-        var username = context?.User?.Identity?.Name ?? "Anonymous";
+        var username = usernameOverride ?? context?.User?.Identity?.Name ?? "Anonymous";
         var ipAddress = context?.Connection?.RemoteIpAddress?.ToString() ?? "Unknown";
         var userAgent = context?.Request?.Headers["User-Agent"].ToString() ?? "Unknown";
 

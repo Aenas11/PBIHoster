@@ -36,6 +36,10 @@ public class ExternalAuthProvider
 
     public bool GroupSyncEnabled { get; set; }
 
+    public bool DirectorySyncEnabled { get; set; }
+
+    public int DirectorySyncIntervalMinutes { get; set; } = 1440;
+
     public string GroupClaimType { get; set; } = "groups";
 
     public bool RemoveUnmappedGroupMemberships { get; set; }

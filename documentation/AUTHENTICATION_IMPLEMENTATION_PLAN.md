@@ -2,6 +2,20 @@
 
 This document reflects the shipped Section 2 implementation for external authentication.
 
+## Microsoft Entra Group Directory Sync
+
+Administrators can enable app-only directory synchronization on an external provider when
+claim-based login synchronization is also enabled. The server uses the provider client
+credentials to call Microsoft Graph with:
+
+- `GroupMember.Read.All`
+- `User.Read.All`
+
+Grant admin consent for those application permissions. External group mappings accept either
+an Entra object ID or a group display name. Synchronization creates missing internal groups,
+reconciles users previously provisioned by OIDC, and only removes memberships belonging to the
+configured external provider. The default schedule is daily and can be changed in Admin Settings.
+
 ## Scope Status
 
 - 2.1 OIDC/OAuth2 backend infrastructure: completed

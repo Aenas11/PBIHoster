@@ -145,6 +145,11 @@ namespace ReportTree.Server
             builder.Services.AddScoped<ExternalAuthConfigurationService>();
             builder.Services.AddScoped<ExternalGroupSyncService>();
             builder.Services.AddScoped<ExternalRoleMappingService>();
+            builder.Services.AddSingleton<AzureAdGroupSyncState>();
+            builder.Services.AddHttpClient(nameof(AzureAdDirectoryClient));
+            builder.Services.AddScoped<IAzureAdDirectoryClient, AzureAdDirectoryClient>();
+            builder.Services.AddScoped<AzureAdGroupSyncService>();
+            builder.Services.AddHostedService<AzureAdGroupSyncHostedService>();
             builder.Services.AddScoped<UsageTrackingService>();
             builder.Services.Configure<RefreshOptions>(builder.Configuration.GetSection("Refresh"));
             builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email"));

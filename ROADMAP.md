@@ -32,7 +32,7 @@ Based on corporate requirements, here's the consolidated view of enterprise-grad
 | Report Versioning & Rollback | ✅ Complete | v0.4.x | Medium |
 | Compliance Audit Export | ✅ Complete | v0.4.x | Medium |
 | Database Abstraction (EF Core) | ✅ Complete | v0.4.x | High |
-| Azure AD Groups Sync | ⏳ Planned | v0.5.0 | High |
+| Azure AD Groups Sync | ✅ Complete | v0.5.x | High |
 | Usage Analytics Dashboard | ✅ Complete | v0.5.x | High |
 | Performance Monitoring | ⏳ Planned | v0.6.0 | High |
 | Backup & Disaster Recovery | ⏳ Planned | v0.8.0 | High |
@@ -179,7 +179,7 @@ Goal: Support enterprise identity providers (Azure AD, Okta, Auth0, Clerk) and g
   - [x] Fallback for local admin user always works
 
 #### 2.2 Azure AD Groups Synchronization
-- **Status**: Design pending
+- **Status**: ✅ Complete
 - **Features**:
   - Periodic sync of Azure AD groups to internal groups
   - Manual sync trigger from admin UI
@@ -190,10 +190,10 @@ Goal: Support enterprise identity providers (Azure AD, Okta, Auth0, Clerk) and g
   - Background: Scheduled hosted service for periodic sync
   - Admin UI: Manual sync button, sync status, audit trail
 - **Acceptance Criteria**:
-  - [ ] Groups synced from Azure AD on schedule (daily default)
-  - [ ] Manual sync available in admin panel
-  - [ ] Page access updated when group membership changes
-  - [ ] Audit log captures all sync events
+  - [x] Groups synced from Azure AD on schedule (daily default)
+  - [x] Manual sync available in admin panel
+  - [x] Page access updated when group membership changes
+  - [x] Audit log captures all sync events
 
 #### 2.3 Multi-Factor Authentication (MFA)
 - **Status**: Design pending

@@ -3,8 +3,6 @@ using ReportTree.Server.Persistance;
 using ReportTree.Server.Security;
 using Microsoft.AspNetCore.Http;
 using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace ReportTree.Server.Services;
 
@@ -149,7 +147,7 @@ public class AuthService
         }
 
         var normalizedProviderId = provider.Id.Trim().ToLowerInvariant();
-        var username = BuildExternalUsername(normalizedProviderId, subject);
+        var username = ExternalIdentity.BuildUsername(normalizedProviderId, subject);
         var user = await _repo.GetByUsernameAsync(username);
 
         var resolvedRoles = _externalRoleMappingService.ResolveRoles(provider, principal);
@@ -158,6 +156,8 @@ public class AuthService
         {
             var email = principal.FindFirstValue(ClaimTypes.Email)
                 ?? principal.FindFirstValue("email")
+                ?? principal.FindFirstValue("preferred_username")
+                ?? principal.FindFirstValue("upn")
                 ?? string.Empty;
 
             user = new AppUser
@@ -174,6 +174,8 @@ public class AuthService
         {
             var email = principal.FindFirstValue(ClaimTypes.Email)
                 ?? principal.FindFirstValue("email")
+                ?? principal.FindFirstValue("preferred_username")
+                ?? principal.FindFirstValue("upn")
                 ?? string.Empty;
 
             if (!string.IsNullOrWhiteSpace(email))
@@ -242,10 +244,4 @@ public class AuthService
         await _repo.UpsertAsync(user);
     }
 
-    private static string BuildExternalUsername(string providerId, string subject)
-    {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes($"{providerId}:{subject}"));
-        var hash = Convert.ToHexString(bytes).ToLowerInvariant()[..20];
-        return $"oidc_{providerId}_{hash}";
-    }
 }

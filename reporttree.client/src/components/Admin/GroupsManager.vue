@@ -4,6 +4,25 @@
 
         <div v-if="error" class="error-message">{{ error }}</div>
 
+        <div class="directory-sync">
+            <div>
+                <strong>Microsoft Entra ID group sync</strong>
+                <p v-if="syncStatuses.length === 0">No synchronization has run yet.</p>
+                <p v-for="status in syncStatuses" :key="status.providerId">
+                    {{ status.providerId }}:
+                    {{ status.running ? 'Running' : (status.lastError ? 'Failed' : 'Idle') }}
+                    <span v-if="status.lastCompletedUtc">
+                        · {{ new Date(status.lastCompletedUtc).toLocaleString() }}
+                        · {{ status.groupsUpdated }} groups / {{ status.usersAffected }} users
+                    </span>
+                    <span v-if="status.lastError" class="sync-error"> · {{ status.lastError }}</span>
+                </p>
+            </div>
+            <cds-button kind="tertiary" size="sm" @click="syncDirectory" :disabled="loading">
+                {{ syncing ? 'Synchronizing...' : 'Sync now' }}
+            </cds-button>
+        </div>
+
         <div class="controls">
             <cds-text-input :value="term" @input="(e: Event) => (term = (e.target as HTMLInputElement).value)"
                 label="Search" placeholder="Search groups" :disabled="loading"></cds-text-input>
@@ -98,7 +117,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { adminService } from '@/services/adminService'
-import type { Group, AppUser } from '@/types/admin'
+import type { DirectorySyncStatus, Group, AppUser } from '@/types/admin'
 
 import '@carbon/web-components/es/components/button/index.js'
 import '@carbon/web-components/es/components/text-input/index.js'
@@ -111,6 +130,8 @@ const showModal = ref(false)
 const editing = ref(false)
 const loading = ref(false)
 const error = ref<string | null>(null)
+const syncing = ref(false)
+const syncStatuses = ref<DirectorySyncStatus[]>([])
 
 // User search state
 const allUsers = ref<AppUser[]>([])
@@ -177,6 +198,31 @@ async function search() {
         console.error('Error searching groups:', err)
     } finally {
         loading.value = false
+    }
+}
+
+async function loadSyncStatus() {
+    try {
+        syncStatuses.value = await adminService.getDirectorySyncStatus()
+    } catch (err) {
+        error.value = err instanceof Error ? err.message : 'Failed to load directory sync status'
+    }
+}
+
+async function syncDirectory() {
+    try {
+        syncing.value = true
+        error.value = null
+        const results = await adminService.syncDirectory()
+        const failed = results.find(result => !result.success)
+        if (failed) {
+            error.value = failed.error || `Directory sync failed for ${failed.providerId}`
+        }
+        await Promise.all([search(), loadSyncStatus()])
+    } catch (err) {
+        error.value = err instanceof Error ? err.message : 'Directory sync failed'
+    } finally {
+        syncing.value = false
     }
 }
 
@@ -312,6 +358,7 @@ async function removeMember(username: string) {
 
 // Initial load
 search()
+loadSyncStatus()
 </script>
 
 <style scoped>
@@ -331,6 +378,24 @@ search()
 
 .groups-table {
     margin-top: 12px
+}
+
+.directory-sync {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem;
+    margin: 0.75rem 0;
+    border: 1px solid var(--cds-border-subtle-01, #c6c6c6);
+}
+
+.directory-sync p {
+    margin: 0.25rem 0 0;
+}
+
+.sync-error {
+    color: var(--cds-support-error, #da1e28);
 }
 
 .error-message {

@@ -4,6 +4,7 @@ using ReportTree.Server.Models;
 using ReportTree.Server.Persistance;
 using ReportTree.Server.Security;
 using System.ComponentModel.DataAnnotations;
+using ReportTree.Server.Services;
 
 namespace ReportTree.Server.Controllers;
 
@@ -165,6 +166,33 @@ public class AdminController : ControllerBase
         await _groupRepo.UpdateAsync(group);
 
         return NoContent();
+    }
+
+    [HttpPost("directory-sync")]
+    public async Task<IActionResult> SyncDirectory(
+        [FromQuery] string? providerId,
+        [FromServices] AzureAdGroupSyncService syncService,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var results = await syncService.SyncAsync(
+                User.Identity?.Name ?? "Admin",
+                providerId,
+                cancellationToken);
+            return Ok(results);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [HttpGet("directory-sync/status")]
+    public async Task<IActionResult> GetDirectorySyncStatus(
+        [FromServices] AzureAdGroupSyncService syncService)
+    {
+        return Ok(await syncService.GetStatusAsync());
     }
 
     public class AddMemberDto
