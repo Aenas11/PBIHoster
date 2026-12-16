@@ -103,9 +103,11 @@ namespace ReportTree.Server
                     throw new InvalidOperationException("Database:ConnectionString is required when Database:Provider is not LiteDb.");
                 }
 
-                builder.Services.AddPooledDbContextFactory<Persistance.Relational.AppDbContext>(options =>
+                builder.Services.AddPooledDbContextFactory<Persistance.Relational.AppDbContext>((serviceProvider, options) =>
                 {
                     RelationalDatabaseProvider.Configure(options, databaseProvider, relationalConnectionString);
+                    options.AddInterceptors(
+                        serviceProvider.GetRequiredService<DatabaseCommandMetricsInterceptor>());
                 });
 
                 var assetsPath = builder.Configuration["Database:BrandingAssetsPath"] ?? Path.Combine(builder.Environment.ContentRootPath, "data", "branding-assets");
@@ -134,6 +136,9 @@ namespace ReportTree.Server
             builder.Services.AddSingleton<ISettingsService>(sp => sp.GetRequiredService<SettingsService>());
             builder.Services.AddSingleton<BrandingService>();
             builder.Services.AddSingleton<MetricsService>();
+            builder.Services.AddSingleton<DatabaseCommandMetricsInterceptor>();
+            builder.Services.Configure<PerformanceOptions>(
+                builder.Configuration.GetSection("Performance"));
             builder.Services.AddSingleton<AuditExportService>();
             builder.Services.AddScoped<AuditLogService>();
             builder.Services.AddScoped<AuthService>();
@@ -359,6 +364,7 @@ namespace ReportTree.Server
             
             // Use forwarded headers
             app.UseForwardedHeaders();
+            app.UseMiddleware<ReportTree.Server.Middleware.PerformanceMetricsMiddleware>();
 
             // Apply correlation IDs early in the pipeline
             app.Use(async (context, next) =>

@@ -459,3 +459,16 @@ For general issues, create a GitHub issue with:
 - Docker Compose version
 - Relevant logs
 - Steps to reproduce
+## Optional Performance Monitoring
+
+To enable the bundled Prometheus scraper and Grafana dashboard:
+
+```bash
+GRAFANA_ADMIN_PASSWORD='replace-with-a-secure-password' \
+  docker compose --profile monitoring up -d
+```
+
+Grafana is provisioned locally at `http://127.0.0.1:3000`, so access it through an SSH
+tunnel or place it behind an authenticated reverse proxy. PBIHoster exposes Prometheus
+metrics at `/metrics`; the application admin panel also provides rolling API, Power BI,
+database, process, and latency-alert data.

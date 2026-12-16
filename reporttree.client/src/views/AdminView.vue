@@ -8,6 +8,7 @@ import DataRefreshManager from '../components/Admin/DataRefreshManager.vue'
 import AuditLogsPanel from '../components/Admin/AuditLogsPanel.vue'
 import RLSManager from '../components/Admin/RLSManager.vue'
 import AnalyticsDashboard from '../components/Admin/AnalyticsDashboard.vue'
+import PerformanceDashboard from '../components/Admin/PerformanceDashboard.vue'
 </script>
 
 <template>
@@ -20,6 +21,7 @@ import AnalyticsDashboard from '../components/Admin/AnalyticsDashboard.vue'
             <cds-tab id="tab-rls" target="panel-rls" value="tab-rls">RLS Management</cds-tab>
             <cds-tab id="tab-audit" target="panel-audit" value="tab-audit">Audit Logs</cds-tab>
             <cds-tab id="tab-analytics" target="panel-analytics" value="tab-analytics">Analytics</cds-tab>
+            <cds-tab id="tab-performance" target="panel-performance" value="tab-performance">Performance</cds-tab>
         </cds-tabs>
 
         <div id="panel-users" role="tabpanel" aria-labelledby="tab-users">
@@ -52,6 +54,12 @@ import AnalyticsDashboard from '../components/Admin/AnalyticsDashboard.vue'
         <div id="panel-analytics" role="tabpanel" aria-labelledby="tab-analytics" hidden>
             <div class="admin-panels">
                 <AnalyticsDashboard />
+            </div>
+        </div>
+
+        <div id="panel-performance" role="tabpanel" aria-labelledby="tab-performance" hidden>
+            <div class="admin-panels">
+                <PerformanceDashboard />
             </div>
         </div>
     </div>
