@@ -85,15 +85,15 @@ export const useAuthStore = defineStore('auth', () => {
       console.error(error)
       throw error
     }
+  }
 
-    async function verifyMfa(challenge: string, code: string) {
-      const data = await api.post<{ token: string }>('/auth/mfa/verify',
-        { challenge, code },
-        { skipAuth: true, skipErrorToast: true }
-      )
-      setToken(data.token)
-      return true
-    }
+  async function verifyMfa(challenge: string, code: string) {
+    const data = await api.post<{ token: string }>('/auth/mfa/verify',
+      { challenge, code },
+      { skipAuth: true, skipErrorToast: true }
+    )
+    setToken(data.token)
+    return true
   }
 
   async function register(username: string, password: string) {
