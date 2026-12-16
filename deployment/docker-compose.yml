@@ -30,6 +30,7 @@ services:
       - Jwt__ExpiryHours=${JWT_EXPIRY_HOURS:-8}
       # Database
       - LiteDb__ConnectionString=Filename=/data/reporttree.db;Connection=shared
+      - DataProtection__KeysPath=/data/data-protection-keys
       # Security - Password Policy
       - Security__PasswordPolicy__MinLength=${PASSWORD_MIN_LENGTH:-8}
       - Security__PasswordPolicy__MaxLength=${PASSWORD_MAX_LENGTH:-128}

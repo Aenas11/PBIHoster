@@ -9,6 +9,7 @@ using ReportTree.Server.DTOs;
 using ReportTree.Server.Services;
 using ReportTree.Server.HealthChecks;
 using AspNetCoreRateLimit;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Authentication;
@@ -145,6 +146,7 @@ namespace ReportTree.Server
             builder.Services.AddScoped<ExternalAuthConfigurationService>();
             builder.Services.AddScoped<ExternalGroupSyncService>();
             builder.Services.AddScoped<ExternalRoleMappingService>();
+            builder.Services.AddScoped<IMfaService, MfaService>();
             builder.Services.AddSingleton<AzureAdGroupSyncState>();
             builder.Services.AddHttpClient(nameof(AzureAdDirectoryClient));
             builder.Services.AddScoped<IAzureAdDirectoryClient, AzureAdDirectoryClient>();
@@ -230,6 +232,14 @@ namespace ReportTree.Server
             
             // Add memory cache for performance
             builder.Services.AddMemoryCache();
+            var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"]
+                ?? Path.Combine(builder.Environment.ContentRootPath, "data-protection-keys");
+            dataProtectionKeysPath = Path.IsPathRooted(dataProtectionKeysPath)
+                ? dataProtectionKeysPath
+                : Path.Combine(builder.Environment.ContentRootPath, dataProtectionKeysPath);
+            Directory.CreateDirectory(dataProtectionKeysPath);
+            builder.Services.AddDataProtection()
+                .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
             builder.Services.AddResponseCaching();
             builder.Services.AddResponseCompression(options =>
             {
@@ -462,15 +472,38 @@ namespace ReportTree.Server
 
             app.MapPost("/api/auth/login", async (LoginRequest req, AuthService auth, UsageTrackingService usageTracking) =>
             {
-                var (token, errorMessage) = await auth.LoginAsync(req.Username, req.Password);
-                if (token != null)
+                var result = await auth.LoginAsync(req.Username, req.Password);
+                if (result.Token != null)
                 {
                     await usageTracking.RecordAsync(
                         new[] { new UsageEventRequest(EventType: "user_login", Path: null, DeviceType: null, Metadata: null) },
                         req.Username);
-                    return Results.Ok(new LoginResponse(token));
+                    return Results.Ok(new LoginResponse(result.Token));
                 }
-                return Results.BadRequest(new { Error = errorMessage });
+
+                if (result.MfaChallenge != null)
+                {
+                    return Results.Ok(new LoginResponse(null, result.MfaChallenge, true));
+                }
+
+                return Results.BadRequest(new { Error = result.ErrorMessage });
+            });
+
+            app.MapPost("/api/auth/mfa/verify", async (
+                MfaLoginRequest request,
+                IMfaService mfaService,
+                UsageTrackingService usageTracking) =>
+            {
+                var result = await mfaService.CompleteLoginAsync(request.Challenge, request.Code);
+                if (result.Token == null || result.Username == null)
+                {
+                    return Results.Unauthorized();
+                }
+
+                await usageTracking.RecordAsync(
+                    new[] { new UsageEventRequest(EventType: "user_login", Path: null, DeviceType: null, Metadata: null) },
+                    result.Username);
+                return Results.Ok(new MfaLoginResponse(result.Token));
             });
 
             app.MapPost("/api/auth/refresh", async (HttpContext context, IUserRepository users, ITokenService tokenService) =>
@@ -542,16 +575,24 @@ namespace ReportTree.Server
                     return Results.Redirect($"{normalizedReturnUrl}#authError=external_auth_failed");
                 }
 
-                var (token, errorMessage) = await authService.LoginExternalAsync(provider, authResult.Principal);
+                var result = await authService.LoginExternalAsync(provider, authResult.Principal);
                 await context.SignOutAsync(externalCookieScheme);
 
-                if (token == null)
+                if (result.MfaChallenge != null)
                 {
-                    var safeError = string.IsNullOrWhiteSpace(errorMessage) ? "external_login_failed" : Uri.EscapeDataString(errorMessage);
+                    return Results.Redirect(
+                        $"{normalizedReturnUrl}#mfaChallenge={Uri.EscapeDataString(result.MfaChallenge)}");
+                }
+
+                if (result.Token == null)
+                {
+                    var safeError = string.IsNullOrWhiteSpace(result.ErrorMessage)
+                        ? "external_login_failed"
+                        : Uri.EscapeDataString(result.ErrorMessage);
                     return Results.Redirect($"{normalizedReturnUrl}#authError={safeError}");
                 }
 
-                return Results.Redirect($"{normalizedReturnUrl}#token={Uri.EscapeDataString(token)}");
+                return Results.Redirect($"{normalizedReturnUrl}#token={Uri.EscapeDataString(result.Token)}");
             }).AllowAnonymous();
             
             // Global error handler

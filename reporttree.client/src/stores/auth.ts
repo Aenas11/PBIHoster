@@ -65,17 +65,34 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function login(username: string, password: string) {
     try {
-      const data = await api.post<{ token: string }>('/auth/login',
+      const data = await api.post<{ token?: string, mfaChallenge?: string, mfaRequired?: boolean }>('/auth/login',
         { username, password },
         { skipAuth: true,
           skipErrorToast: true
          }
       )
-      setToken(data.token)
-      return true
+      if (data.token) {
+        setToken(data.token)
+        return { authenticated: true as const }
+      }
+
+      if (data.mfaChallenge) {
+        return { authenticated: false as const, mfaChallenge: data.mfaChallenge }
+      }
+
+      throw new Error('Login did not return a token or MFA challenge')
     } catch (error) {
       console.error(error)
       throw error
+    }
+
+    async function verifyMfa(challenge: string, code: string) {
+      const data = await api.post<{ token: string }>('/auth/mfa/verify',
+        { challenge, code },
+        { skipAuth: true, skipErrorToast: true }
+      )
+      setToken(data.token)
+      return true
     }
   }
 
@@ -134,5 +151,5 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { token, user, isAuthenticated, roles, groups, setToken, logout, login, register, refresh }
+  return { token, user, isAuthenticated, roles, groups, setToken, logout, login, verifyMfa, register, refresh }
 })

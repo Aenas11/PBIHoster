@@ -28,6 +28,17 @@ onMounted(() => {
         return
     }
 
+    if (result.mfaChallenge) {
+        router.replace({
+            path: '/login',
+            query: {
+                mfaChallenge: result.mfaChallenge,
+                next: normalizeNextPath(route.query.next)
+            }
+        })
+        return
+    }
+
     error.value = result.error || 'External login failed'
     router.replace({
         path: '/login',

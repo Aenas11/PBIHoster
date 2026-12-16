@@ -36,6 +36,8 @@ public class AdminController : ControllerBase
             u.Id,
             u.Username,
             u.Roles,
+            MfaEnabled = u.MfaEnabled,
+            MfaRequired = u.MfaRequired,
             Groups = groups.Where(g => g.Members.Contains(u.Username)).Select(g => g.Name).ToList()
         });
         
@@ -52,6 +54,7 @@ public class AdminController : ControllerBase
         
         public List<string>? Roles { get; set; }
         public List<string>? Groups { get; set; }
+        public bool? MfaRequired { get; set; }
     }
 
     [HttpPost("users")]
@@ -64,6 +67,15 @@ public class AdminController : ControllerBase
 
         user.Username = dto.Username;
         if (dto.Roles != null) user.Roles = dto.Roles;
+        if (dto.MfaRequired.HasValue)
+        {
+            if (dto.MfaRequired.Value && !user.MfaEnabled)
+            {
+                return BadRequest("The user must enroll in MFA before it can be required.");
+            }
+
+            user.MfaRequired = dto.MfaRequired.Value;
+        }
 
         if (!string.IsNullOrEmpty(dto.Password))
         {
@@ -193,6 +205,65 @@ public class AdminController : ControllerBase
         [FromServices] AzureAdGroupSyncService syncService)
     {
         return Ok(await syncService.GetStatusAsync());
+    }
+
+    [HttpPost("users/{username}/mfa/reset")]
+    public async Task<IActionResult> ResetUserMfa(
+        string username,
+        [FromServices] IMfaService mfaService,
+        [FromServices] AuditLogService auditLogService)
+    {
+        try
+        {
+            await mfaService.ResetAsync(username);
+            await auditLogService.LogAsync("MFA_RESET", $"User:{username}", "Administrator reset MFA enrollment");
+            return NoContent();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+    }
+
+    [HttpPost("mfa/require-role/{role}")]
+    public async Task<IActionResult> RequireMfaForRole(
+        string role,
+        [FromServices] AuditLogService auditLogService)
+    {
+        var normalizedRole = new[] { "Admin", "Editor", "Viewer" }
+            .FirstOrDefault(candidate =>
+                string.Equals(candidate, role, StringComparison.OrdinalIgnoreCase));
+        if (normalizedRole == null)
+        {
+            return BadRequest("Role must be Admin, Editor, or Viewer.");
+        }
+
+        var users = (await _userRepo.SearchAsync(string.Empty))
+            .Where(user => user.Roles.Contains(normalizedRole, StringComparer.OrdinalIgnoreCase))
+            .ToList();
+        var updated = 0;
+        var skipped = 0;
+        foreach (var user in users)
+        {
+            if (!user.MfaEnabled)
+            {
+                skipped++;
+                continue;
+            }
+
+            if (!user.MfaRequired)
+            {
+                user.MfaRequired = true;
+                await _userRepo.UpsertAsync(user);
+                updated++;
+            }
+        }
+
+        await auditLogService.LogAsync(
+            "MFA_POLICY_UPDATE",
+            $"Role:{normalizedRole}",
+            $"Required MFA for {updated} enrolled users; skipped {skipped} unenrolled users");
+        return Ok(new { role = normalizedRole, updated, skipped });
     }
 
     public class AddMemberDto

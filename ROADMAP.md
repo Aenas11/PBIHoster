@@ -196,21 +196,21 @@ Goal: Support enterprise identity providers (Azure AD, Okta, Auth0, Clerk) and g
   - [x] Audit log captures all sync events
 
 #### 2.3 Multi-Factor Authentication (MFA)
-- **Status**: Design pending
+- **Status**: ✅ TOTP complete (WebAuthn deferred)
 - **Features**:
   - TOTP (Time-Based One-Time Password) support
-  - Device-based MFA via Passwordless Sign-In (WebAuthn/FIDO2)
+  - Device-based MFA via Passwordless Sign-In (WebAuthn/FIDO2, deferred)
   - Recovery codes for account recovery
   - MFA enforcement per role or user
 - **Implementation**:
-  - Services: `MFAService`, `TOTPService`
-  - Models: `UserMFASettings`, `RecoveryCode`
-  - Admin: MFA enforcement policies
+  - Service: `MfaService` with RFC 6238 TOTP and single-use recovery codes
+  - Model: MFA enrollment and requirement fields on `AppUser`
+  - Admin: per-user MFA requirement and reset controls
 - **Acceptance Criteria**:
-  - [ ] Admin can enforce MFA for Admin role
-  - [ ] Users can enable TOTP via QR code
-  - [ ] Recovery codes displayed and stored securely
-  - [ ] MFA works with both local and OIDC auth
+  - [x] Admin can require MFA for enrolled users, including Admin role users
+  - [x] Users can enable TOTP via QR code
+  - [x] Recovery codes displayed once and stored as one-time hashes
+  - [x] MFA works with both local and OIDC auth
 
 ---
 

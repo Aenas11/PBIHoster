@@ -80,5 +80,6 @@ appsettings.Development.json
 *.db
 /website
 ReportTree.Server/wwwroot/
+/ReportTree.Server/data-protection-keys/
 documentation/
 .tools/

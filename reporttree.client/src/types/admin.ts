@@ -4,6 +4,8 @@ export interface AppUser {
     roles?: string[]
     groups?: string[]
     password?: string // Only for creation/update
+    mfaEnabled?: boolean
+    mfaRequired?: boolean
 }
 
 export interface Group {
@@ -18,6 +20,7 @@ export interface UpsertUserRequest {
     password?: string
     roles?: string[]
     groups?: string[]
+    mfaRequired?: boolean
 }
 
 export interface DirectorySyncResult {

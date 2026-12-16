@@ -8,6 +8,9 @@
                 {{ loading ? 'Loading...' : 'Search' }}
             </cds-button>
             <cds-button kind="ghost" @click="openCreate" :disabled="loading">Create User</cds-button>
+            <cds-button kind="tertiary" @click="requireAdminMfa" :disabled="loading">
+                Require MFA for enrolled Admins
+            </cds-button>
         </div>
 
         <cds-table v-if="users.length > 0" class="users-table">
@@ -16,6 +19,7 @@
                     <cds-table-header-cell>Username</cds-table-header-cell>
                     <cds-table-header-cell>Roles</cds-table-header-cell>
                     <cds-table-header-cell>Groups</cds-table-header-cell>
+                    <cds-table-header-cell>MFA</cds-table-header-cell>
                     <cds-table-header-cell>Actions</cds-table-header-cell>
                 </cds-table-header-row>
             </cds-table-head>
@@ -24,6 +28,7 @@
                     <cds-table-cell>{{ u.username }}</cds-table-cell>
                     <cds-table-cell>{{ (u.roles || []).join(', ') || 'None' }}</cds-table-cell>
                     <cds-table-cell>{{ (u.groups || []).join(', ') || 'None' }}</cds-table-cell>
+                    <cds-table-cell>{{ u.mfaEnabled ? (u.mfaRequired ? 'Required' : 'Enabled') : 'Off' }}</cds-table-cell>
                     <cds-table-cell>
                         <cds-button size="sm" kind="ghost" @click="editUser(u)" :disabled="loading">Edit</cds-button>
                         <cds-button size="sm" kind="danger-ghost" @click="deleteUser(u.username)"
@@ -52,6 +57,14 @@
                     :disabled="loading" placeholder="e.g., Admin, Editor, Viewer"></cds-text-input>
                 <cds-text-input label="Groups (comma separated)" :value="form.groupsText" @input="onGroupsInput"
                     :disabled="loading" placeholder="e.g., Finance, IT, Sales"></cds-text-input>
+                <cds-toggle :checked="form.mfaRequired" :disabled="loading || !form.mfaEnabled"
+                    @cds-toggle-changed="onMfaRequiredChanged">
+                    Require MFA for this user
+                </cds-toggle>
+                <cds-button v-if="editing && form.mfaEnabled" size="sm" kind="danger-ghost"
+                    @click="resetMfa" :disabled="loading">
+                    Reset MFA enrollment
+                </cds-button>
             </cds-modal-body>
             <cds-modal-footer>
                 <cds-modal-footer-button kind="secondary" @click="showModal = false"
@@ -73,6 +86,7 @@ import '@carbon/web-components/es/components/button/index.js'
 import '@carbon/web-components/es/components/text-input/index.js'
 import '@carbon/web-components/es/components/modal/index.js'
 import '@carbon/web-components/es/components/data-table/index.js'
+import '@carbon/web-components/es/components/toggle/index.js'
 
 const term = ref('')
 const users = ref<AppUser[]>([])
@@ -85,13 +99,18 @@ const form = reactive({
     username: '',
     password: '',
     rolesText: '',
-    groupsText: ''
+    groupsText: '',
+    mfaEnabled: false,
+    mfaRequired: false
 })
 
 function onUsernameInput(e: Event) { form.username = (e.target as HTMLInputElement).value }
 function onPasswordInput(e: Event) { form.password = (e.target as HTMLInputElement).value }
 function onRolesInput(e: Event) { form.rolesText = (e.target as HTMLInputElement).value }
 function onGroupsInput(e: Event) { form.groupsText = (e.target as HTMLInputElement).value }
+function onMfaRequiredChanged(e: CustomEvent) {
+    form.mfaRequired = Boolean(e.detail?.checked ?? e.detail?.value)
+}
 
 async function search() {
     try {
@@ -112,6 +131,8 @@ function openCreate() {
     form.password = ''
     form.rolesText = ''
     form.groupsText = ''
+    form.mfaEnabled = false
+    form.mfaRequired = false
     error.value = null
     showModal.value = true
 }
@@ -122,6 +143,8 @@ function editUser(u: AppUser) {
     form.password = ''
     form.rolesText = (u.roles || []).join(', ')
     form.groupsText = (u.groups || []).join(', ')
+    form.mfaEnabled = Boolean(u.mfaEnabled)
+    form.mfaRequired = Boolean(u.mfaRequired)
     error.value = null
     showModal.value = true
 }
@@ -135,7 +158,37 @@ async function save() {
             username: form.username,
             roles: form.rolesText ? form.rolesText.split(',').map((s: string) => s.trim()).filter(Boolean) : [],
             groups: form.groupsText ? form.groupsText.split(',').map((s: string) => s.trim()).filter(Boolean) : [],
-            password: form.password || undefined
+            password: form.password || undefined,
+            mfaRequired: form.mfaRequired
+        }
+
+        async function resetMfa() {
+            if (!confirm(`Reset MFA for "${form.username}"? They will need to enroll again.`)) return
+            try {
+                loading.value = true
+                await adminService.resetUserMfa(form.username)
+                form.mfaEnabled = false
+                form.mfaRequired = false
+                await search()
+            } catch (err) {
+                error.value = err instanceof Error ? err.message : 'Failed to reset MFA'
+            } finally {
+                loading.value = false
+            }
+
+            async function requireAdminMfa() {
+                if (!confirm('Require MFA for every enrolled Admin user? Unenrolled users will be skipped.')) return
+                try {
+                    loading.value = true
+                    const result = await adminService.requireMfaForRole('Admin')
+                    await search()
+                    error.value = `Updated ${result.updated} admin account(s); skipped ${result.skipped} without MFA.`
+                } catch (err) {
+                    error.value = err instanceof Error ? err.message : 'Failed to require MFA for Admin users'
+                } finally {
+                    loading.value = false
+                }
+            }
         }
 
         await adminService.upsertUser(payload)

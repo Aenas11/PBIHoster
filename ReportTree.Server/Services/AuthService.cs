@@ -16,6 +16,7 @@ public class AuthService
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ExternalGroupSyncService _externalGroupSyncService;
     private readonly ExternalRoleMappingService _externalRoleMappingService;
+    private readonly IMfaService _mfaService;
 
     public AuthService(
         IUserRepository repo, 
@@ -25,7 +26,8 @@ public class AuthService
         PasswordPolicy passwordPolicy,
         IHttpContextAccessor httpContextAccessor,
         ExternalGroupSyncService externalGroupSyncService,
-        ExternalRoleMappingService externalRoleMappingService)
+        ExternalRoleMappingService externalRoleMappingService,
+        IMfaService mfaService)
     {
         _repo = repo;
         _tokenService = tokenService;
@@ -35,6 +37,7 @@ public class AuthService
         _httpContextAccessor = httpContextAccessor;
         _externalGroupSyncService = externalGroupSyncService;
         _externalRoleMappingService = externalRoleMappingService;
+        _mfaService = mfaService;
     }
 
     public async Task<(bool Success, List<string> Errors)> RegisterAsync(string username, string password, List<string> roles)
@@ -68,7 +71,7 @@ public class AuthService
         return (true, new List<string>());
     }
 
-    public async Task<(string? Token, string? ErrorMessage)> LoginAsync(string username, string password)
+    public async Task<AuthenticationResult> LoginAsync(string username, string password)
     {
         var ipAddress = _httpContextAccessor.HttpContext?.Connection?.RemoteIpAddress?.ToString() ?? "Unknown";
 
@@ -85,7 +88,7 @@ public class AuthService
             });
             
             var remainingMinutes = (int)(lockout.LockedUntil - DateTime.UtcNow).TotalMinutes;
-            return (null, $"Account is locked. Try again in {remainingMinutes} minutes.");
+            return AuthenticationResult.Fail($"Account is locked. Try again in {remainingMinutes} minutes.");
         }
 
         var user = await _repo.GetByUsernameAsync(username);
@@ -116,10 +119,10 @@ public class AuthService
                     FailedAttempts = failedCount,
                     LastAttempt = DateTime.UtcNow
                 });
-                return (null, $"Too many failed attempts. Account locked for {_passwordPolicy.LockoutMinutes} minutes.");
+                return AuthenticationResult.Fail($"Too many failed attempts. Account locked for {_passwordPolicy.LockoutMinutes} minutes.");
             }
 
-            return (null, "Invalid username or password");
+            return AuthenticationResult.Fail("Invalid username or password");
         }
 
         // Successful login - record and clear lockout
@@ -131,19 +134,24 @@ public class AuthService
         });
         await _loginAttemptRepo.RemoveLockoutAsync(username);
         
-        // Update last login
+        if (_mfaService.IsRequired(user))
+        {
+            return AuthenticationResult.RequireMfa(_mfaService.CreateLoginChallenge(user));
+        }
+
         user.LastLogin = DateTime.UtcNow;
         await _repo.UpsertAsync(user);
-        
-        return (_tokenService.Generate(user), null);
+        return AuthenticationResult.Succeed(_tokenService.Generate(user));
     }
 
-    public async Task<(string? Token, string? ErrorMessage)> LoginExternalAsync(ExternalAuthProvider provider, ClaimsPrincipal principal)
+    public async Task<AuthenticationResult> LoginExternalAsync(
+        ExternalAuthProvider provider,
+        ClaimsPrincipal principal)
     {
         var subject = principal.FindFirstValue("sub")?.Trim();
         if (string.IsNullOrWhiteSpace(subject))
         {
-            return (null, "External identity is missing subject claim");
+            return AuthenticationResult.Fail("External identity is missing subject claim");
         }
 
         var normalizedProviderId = provider.Id.Trim().ToLowerInvariant();
@@ -166,8 +174,7 @@ public class AuthService
                 Email = email,
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N")),
                 Roles = resolvedRoles,
-                CreatedAt = DateTime.UtcNow,
-                LastLogin = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow
             };
         }
         else
@@ -193,12 +200,18 @@ public class AuthService
                 user.Roles.Add("Viewer");
             }
 
-            user.LastLogin = DateTime.UtcNow;
         }
 
         await _repo.UpsertAsync(user);
         await _externalGroupSyncService.SyncMembershipsAsync(user.Username, provider, principal);
-        return (_tokenService.Generate(user), null);
+        if (_mfaService.IsRequired(user))
+        {
+            return AuthenticationResult.RequireMfa(_mfaService.CreateLoginChallenge(user));
+        }
+
+        user.LastLogin = DateTime.UtcNow;
+        await _repo.UpsertAsync(user);
+        return AuthenticationResult.Succeed(_tokenService.Generate(user));
     }
 
     public async Task<(bool Success, List<string> Errors)> ChangePasswordAsync(string username, string currentPassword, string newPassword)
@@ -243,5 +256,17 @@ public class AuthService
     {
         await _repo.UpsertAsync(user);
     }
+}
 
+public sealed record AuthenticationResult(
+    string? Token,
+    string? MfaChallenge,
+    string? ErrorMessage)
+{
+    public static AuthenticationResult Succeed(string token) => new(token, null, null);
+
+    public static AuthenticationResult RequireMfa(string challenge) =>
+        new(null, challenge, null);
+
+    public static AuthenticationResult Fail(string error) => new(null, null, error);
 }

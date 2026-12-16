@@ -65,7 +65,9 @@ public class ProfileController : ControllerBase
             user.Username,
             user.Email,
             user.Roles,
-            userGroups
+            userGroups,
+            user.MfaEnabled,
+            user.MfaRequired
         );
 
         return Ok(profile);
@@ -108,6 +110,85 @@ public class ProfileController : ControllerBase
 
         await _auditLogService.LogAsync("CHANGE_PASSWORD", $"User:{username}", "Successfully changed password");
         return Ok(new { message = "Password changed successfully" });
+    }
+
+    [HttpGet("mfa")]
+    public async Task<ActionResult<MfaStatusResponse>> GetMfaStatus(
+        [FromServices] IMfaService mfaService)
+    {
+        var username = User.Identity?.Name;
+        return string.IsNullOrWhiteSpace(username)
+            ? Unauthorized()
+            : Ok(await mfaService.GetStatusAsync(username));
+    }
+
+    [HttpPost("mfa/setup")]
+    public async Task<ActionResult<MfaSetupResponse>> BeginMfaSetup(
+        [FromServices] IMfaService mfaService)
+    {
+        var username = User.Identity?.Name;
+        if (string.IsNullOrWhiteSpace(username))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            var setup = await mfaService.BeginEnrollmentAsync(username);
+            await _auditLogService.LogAsync("MFA_SETUP", $"User:{username}", "Started MFA enrollment");
+            return Ok(setup);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [HttpPost("mfa/confirm")]
+    public async Task<ActionResult<ConfirmMfaResponse>> ConfirmMfaSetup(
+        [FromBody] ConfirmMfaRequest request,
+        [FromServices] IMfaService mfaService)
+    {
+        var username = User.Identity?.Name;
+        if (string.IsNullOrWhiteSpace(username))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            var result = await mfaService.ConfirmEnrollmentAsync(username, request.Code);
+            await _auditLogService.LogAsync("MFA_ENABLED", $"User:{username}", "Enabled MFA");
+            return Ok(result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _auditLogService.LogAsync("MFA_ENABLED", $"User:{username}", ex.Message, false);
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    [HttpPost("mfa/disable")]
+    public async Task<IActionResult> DisableMfa(
+        [FromBody] DisableMfaRequest request,
+        [FromServices] IMfaService mfaService)
+    {
+        var username = User.Identity?.Name;
+        if (string.IsNullOrWhiteSpace(username))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            await mfaService.DisableAsync(username, request.Code);
+            await _auditLogService.LogAsync("MFA_DISABLED", $"User:{username}", "Disabled MFA");
+            return NoContent();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
     }
 
     [HttpGet("favorites")]

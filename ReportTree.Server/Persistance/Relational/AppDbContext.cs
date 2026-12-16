@@ -37,6 +37,9 @@ public class AppDbContext : DbContext
             entity.Property(user => user.RecentPageIds)
                 .HasConversion(RelationalJsonConverters.IntListConverter)
                 .Metadata.SetValueComparer(RelationalJsonConverters.IntListComparer);
+            entity.Property(user => user.MfaRecoveryCodeHashes)
+                .HasConversion(RelationalJsonConverters.StringListConverter)
+                .Metadata.SetValueComparer(RelationalJsonConverters.StringListComparer);
         });
 
         modelBuilder.Entity<Group>(entity =>

@@ -23,6 +23,8 @@ const loading = ref(false)
 const externalProviders = ref<ExternalAuthProviderSummary[]>([])
 const loadingProviders = ref(false)
 const externalLoginLoadingId = ref('')
+const mfaChallenge = ref('')
+const mfaCode = ref('')
 
 onMounted(async () => {
   const params = new URLSearchParams(window.location.search)
@@ -30,6 +32,7 @@ onMounted(async () => {
   if (callbackError) {
     error.value = callbackError
   }
+  mfaChallenge.value = params.get('mfaChallenge') || ''
 
   loadingProviders.value = true
   try {
@@ -46,12 +49,30 @@ async function handleLogin() {
   error.value = ''
 
   try {
-    await auth.login(username.value, password.value)
-    router.push('/')
+    const result = await auth.login(username.value, password.value)
+    if (result.authenticated) {
+      router.push('/')
+    } else {
+      mfaChallenge.value = result.mfaChallenge
+      error.value = ''
+    }
   } catch {
     error.value = 'Invalid username or password'
   } finally {
     loading.value = false
+  }
+
+  async function handleMfa() {
+    loading.value = true
+    error.value = ''
+    try {
+      await auth.verifyMfa(mfaChallenge.value, mfaCode.value)
+      router.push('/')
+    } catch {
+      error.value = 'Invalid or expired verification code'
+    } finally {
+      loading.value = false
+    }
   }
 }
 
@@ -71,10 +92,10 @@ function handleExternalLogin(provider: ExternalAuthProviderSummary) {
           <h2>Login to {{ appName }}</h2>
         </div>
 
-        <cds-text-input :value="username" @input="username = ($event.target as HTMLInputElement).value" label="Username"
+        <cds-text-input v-if="!mfaChallenge" :value="username" @input="username = ($event.target as HTMLInputElement).value" label="Username"
           placeholder="Enter username" style="margin-bottom: 1rem;"></cds-text-input>
 
-        <cds-text-input :value="password" @input="password = ($event.target as HTMLInputElement).value" label="Password"
+        <cds-text-input v-if="!mfaChallenge" :value="password" @input="password = ($event.target as HTMLInputElement).value" label="Password"
           type="password" placeholder="Enter password" style="margin-bottom: 1rem;"
           @keyup.enter="handleLogin"></cds-text-input>
 
@@ -82,7 +103,15 @@ function handleExternalLogin(provider: ExternalAuthProviderSummary) {
           {{ error }}
         </div>
 
-        <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div v-if="mfaChallenge" class="mfa-login">
+          <cds-text-input :value="mfaCode" @input="mfaCode = ($event.target as HTMLInputElement).value"
+            label="Authenticator or recovery code" placeholder="Enter 6-digit or recovery code"
+            @keyup.enter="handleMfa"></cds-text-input>
+          <cds-button @click="handleMfa" :disabled="loading || !mfaCode">Verify MFA</cds-button>
+          <cds-button kind="ghost" @click="mfaChallenge = ''; mfaCode = ''">Back to login</cds-button>
+        </div>
+
+        <div v-else style="display: flex; justify-content: space-between; align-items: center;">
           <cds-link href="/register">Register</cds-link>
           <cds-button @click="handleLogin" :disabled="loading">
             {{ loading ? 'Logging in...' : 'Login' }}
@@ -157,5 +186,10 @@ function handleExternalLogin(provider: ExternalAuthProviderSummary) {
 .external-auth-buttons {
   display: grid;
   gap: 0.5rem;
+}
+
+.mfa-login {
+  display: grid;
+  gap: 0.75rem;
 }
 </style>

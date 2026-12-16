@@ -28,7 +28,9 @@ sequenceDiagram
 
     Note over C,API: Local Login
     C->>API: POST /login { username, password }
-    API-->>C: 200 { token } or 400 error
+    API-->>C: 200 { token } or { mfaChallenge, mfaRequired: true } or 400 error
+    C->>API: POST /mfa/verify { challenge, code }
+    API-->>C: 200 { token } or 401
 
     Note over C,API: Registration (first user = Admin)
     C->>API: POST /register { username, password }
@@ -78,6 +80,13 @@ Response 200 OK:
   "token": "eyJhbGc..."
 }
 
+Response 200 OK (MFA required):
+{
+  "token": null,
+  "mfaChallenge": "CfDJ8...",
+  "mfaRequired": true
+}
+
 Response 400 Bad Request (invalid credentials):
 {
   "error": "Invalid username or password"
@@ -125,6 +134,7 @@ Response 200 OK:
 | GET | `/auth/external/challenge/{providerId}` | ❌ No | Start OIDC challenge for a configured provider |
 | GET | `/auth/external/callback/{providerId}` | ❌ No | Complete OIDC login and redirect with token in URL fragment |
 | POST | `/auth/login` | ❌ No | Login with username/password |
+| POST | `/auth/mfa/verify` | ❌ No | Complete an MFA login challenge |
 | POST | `/auth/register` | ❌ No | Register new user (first user becomes Admin) |
 | POST | `/auth/refresh` | ✅ Yes | Refresh JWT using current session |
 

@@ -4,3 +4,28 @@ GET {{ReportTree.Server_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+### Start MFA enrollment (requires a bearer token)
+POST {{ReportTree.Server_HostAddress}}/api/profile/mfa/setup
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### Confirm MFA enrollment
+POST {{ReportTree.Server_HostAddress}}/api/profile/mfa/confirm
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "code": "123456"
+}
+
+### Complete an MFA login challenge
+POST {{ReportTree.Server_HostAddress}}/api/auth/mfa/verify
+Content-Type: application/json
+
+{
+  "challenge": "protected-challenge",
+  "code": "123456"
+}

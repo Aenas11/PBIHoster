@@ -8,6 +8,7 @@ export interface ExternalAuthProviderSummary {
 
 export interface ExternalCallbackResult {
     token?: string
+    mfaChallenge?: string
     error?: string
 }
 
@@ -32,10 +33,15 @@ export const authService = {
         const normalized = hash.startsWith('#') ? hash.slice(1) : hash
         const params = new URLSearchParams(normalized)
         const token = params.get('token')
+        const mfaChallenge = params.get('mfaChallenge')
         const authError = params.get('authError')
 
         if (token) {
             return { token }
+        }
+
+        if (mfaChallenge) {
+            return { mfaChallenge }
         }
 
         if (authError) {

@@ -54,5 +54,13 @@ export const adminService = {
 
     async getDirectorySyncStatus(): Promise<DirectorySyncStatus[]> {
         return api.get<DirectorySyncStatus[]>('/admin/directory-sync/status')
+    },
+
+    async resetUserMfa(username: string): Promise<void> {
+        await api.post(`/admin/users/${encodeURIComponent(username)}/mfa/reset`, {})
+    },
+
+    async requireMfaForRole(role: string): Promise<{ updated: number, skipped: number }> {
+        return api.post(`/admin/mfa/require-role/${encodeURIComponent(role)}`, {})
     }
 }
