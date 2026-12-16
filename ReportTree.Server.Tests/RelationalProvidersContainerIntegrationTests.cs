@@ -28,8 +28,7 @@ public class RelationalProvidersContainerIntegrationTests
     {
         Skip.IfNot(ShouldRunContainerTests(), "Set RUN_RELATIONAL_CONTAINER_TESTS=true to enable SQL Server container integration tests.");
 
-        var sqlServer = new MsSqlBuilder()
-            .WithImage("mcr.microsoft.com/mssql/server:2022-latest")
+        var sqlServer = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest")
             .WithEnvironment("MSSQL_SA_PASSWORD", "PBIHoster_StrongPass_123!")
             .Build();
 
@@ -55,8 +54,7 @@ public class RelationalProvidersContainerIntegrationTests
     {
         Skip.IfNot(ShouldRunContainerTests(), "Set RUN_RELATIONAL_CONTAINER_TESTS=true to enable PostgreSQL container integration tests.");
 
-        var postgres = new PostgreSqlBuilder()
-            .WithImage("postgres:16-alpine")
+        var postgres = new PostgreSqlBuilder("postgres:16-alpine")
             .WithDatabase("reporttree_tests")
             .WithUsername("postgres")
             .WithPassword("postgres")

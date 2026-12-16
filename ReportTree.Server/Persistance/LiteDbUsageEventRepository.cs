@@ -10,10 +10,10 @@ public class LiteDbUsageEventRepository : IUsageEventRepository
     public LiteDbUsageEventRepository(LiteDatabase db)
     {
         _collection = db.GetCollection<UsageEvent>("usage_events");
-        _collection.EnsureIndex(x => x.Timestamp);
-        _collection.EnsureIndex(x => x.EventType);
-        _collection.EnsureIndex(x => x.Username);
-        _collection.EnsureIndex(x => x.Path);
+        _collection.EnsureIndex(nameof(UsageEvent.Timestamp));
+        _collection.EnsureIndex(nameof(UsageEvent.EventType));
+        _collection.EnsureIndex(nameof(UsageEvent.Username));
+        _collection.EnsureIndex(nameof(UsageEvent.Path));
     }
 
     public Task AddRangeAsync(IEnumerable<UsageEvent> events)

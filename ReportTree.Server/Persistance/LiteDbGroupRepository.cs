@@ -14,7 +14,7 @@ namespace ReportTree.Server.Persistance
             _groups = _db.GetCollection<Group>("groups");
             
             // Create indexes for performance
-            _groups.EnsureIndex(x => x.Name);
+            _groups.EnsureIndex(nameof(Group.Name));
         }
 
         public Task<IEnumerable<Group>> GetAllAsync()

@@ -10,10 +10,10 @@ public class LiteDbCommentRepository : ICommentRepository
     public LiteDbCommentRepository(LiteDatabase db)
     {
         _collection = db.GetCollection<Comment>("comments");
-        _collection.EnsureIndex(x => x.PageId);
-        _collection.EnsureIndex(x => x.ParentId);
-        _collection.EnsureIndex(x => x.Username);
-        _collection.EnsureIndex(x => x.CreatedAt);
+        _collection.EnsureIndex(nameof(Comment.PageId));
+        _collection.EnsureIndex(nameof(Comment.ParentId));
+        _collection.EnsureIndex(nameof(Comment.Username));
+        _collection.EnsureIndex(nameof(Comment.CreatedAt));
     }
 
     public Task<IEnumerable<Comment>> GetByPageIdAsync(int pageId)

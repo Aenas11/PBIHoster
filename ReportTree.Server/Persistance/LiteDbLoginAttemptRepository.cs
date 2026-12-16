@@ -15,9 +15,9 @@ public class LiteDbLoginAttemptRepository : ILoginAttemptRepository
         _attempts = _db.GetCollection<LoginAttempt>("login_attempts");
         _lockouts = _db.GetCollection<AccountLockout>("account_lockouts");
         
-        _attempts.EnsureIndex(x => x.Username);
-        _attempts.EnsureIndex(x => x.AttemptTime);
-        _lockouts.EnsureIndex(x => x.Username, true);
+        _attempts.EnsureIndex(nameof(LoginAttempt.Username));
+        _attempts.EnsureIndex(nameof(LoginAttempt.AttemptTime));
+        _lockouts.EnsureIndex(nameof(AccountLockout.Username), true);
     }
 
     public Task AddAttemptAsync(LoginAttempt attempt)

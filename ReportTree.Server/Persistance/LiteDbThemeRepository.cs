@@ -14,8 +14,8 @@ public class LiteDbThemeRepository : IThemeRepository
         _themes = _db.GetCollection<CustomTheme>("themes");
         
         // Create indexes
-        _themes.EnsureIndex(x => x.OrganizationId);
-        _themes.EnsureIndex(x => x.CreatedBy);
+        _themes.EnsureIndex(nameof(CustomTheme.OrganizationId));
+        _themes.EnsureIndex(nameof(CustomTheme.CreatedBy));
     }
 
     public Task<CustomTheme?> GetByIdAsync(string id)

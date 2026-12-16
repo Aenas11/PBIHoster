@@ -77,7 +77,8 @@ namespace ReportTree.Server
             if (isLiteDbProvider)
             {
                 var dbConnectionString = builder.Configuration["LiteDb:ConnectionString"] ?? "Filename=reporttree.db;Connection=shared";
-                builder.Services.AddSingleton<LiteDB.LiteDatabase>(_ => new LiteDB.LiteDatabase(dbConnectionString));
+                builder.Services.AddSingleton<LiteDB.LiteDatabase>(_ =>
+                    new LiteDB.LiteDatabase(dbConnectionString, new LiteDB.BsonMapper()));
                 builder.Services.AddSingleton<IUserRepository, LiteDbUserRepository>();
                 builder.Services.AddSingleton<IGroupRepository, LiteDbGroupRepository>();
                 builder.Services.AddSingleton<IThemeRepository, LiteDbThemeRepository>();

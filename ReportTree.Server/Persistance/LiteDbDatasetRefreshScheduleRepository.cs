@@ -10,9 +10,9 @@ public class LiteDbDatasetRefreshScheduleRepository : IDatasetRefreshScheduleRep
     public LiteDbDatasetRefreshScheduleRepository(LiteDatabase db)
     {
         _collection = db.GetCollection<DatasetRefreshSchedule>("dataset_refresh_schedules");
-        _collection.EnsureIndex(x => x.WorkspaceId);
-        _collection.EnsureIndex(x => x.DatasetId);
-        _collection.EnsureIndex(x => x.Enabled);
+        _collection.EnsureIndex(nameof(DatasetRefreshSchedule.WorkspaceId));
+        _collection.EnsureIndex(nameof(DatasetRefreshSchedule.DatasetId));
+        _collection.EnsureIndex(nameof(DatasetRefreshSchedule.Enabled));
     }
 
     public Task<IEnumerable<DatasetRefreshSchedule>> GetAllAsync()

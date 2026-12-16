@@ -14,7 +14,7 @@ namespace ReportTree.Server.Persistance
             _users = _db.GetCollection<AppUser>("users");
             
             // Create indexes for performance
-            _users.EnsureIndex(x => x.Username);
+            _users.EnsureIndex(nameof(AppUser.Username));
         }
 
         public Task UpsertAsync(AppUser user)

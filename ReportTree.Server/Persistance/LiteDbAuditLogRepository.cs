@@ -12,10 +12,10 @@ public class LiteDbAuditLogRepository : IAuditLogRepository
     {
         _db = db;
         _collection = _db.GetCollection<AuditLog>("auditlogs");
-        _collection.EnsureIndex(x => x.Username);
-        _collection.EnsureIndex(x => x.Resource);
-        _collection.EnsureIndex(x => x.Action);
-        _collection.EnsureIndex(x => x.Timestamp);
+        _collection.EnsureIndex(nameof(AuditLog.Username));
+        _collection.EnsureIndex(nameof(AuditLog.Resource));
+        _collection.EnsureIndex(nameof(AuditLog.Action));
+        _collection.EnsureIndex(nameof(AuditLog.Timestamp));
     }
 
     public Task AddAsync(AuditLog log)

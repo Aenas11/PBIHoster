@@ -10,8 +10,8 @@ public class LiteDbPageVersionRepository : IPageVersionRepository
     public LiteDbPageVersionRepository(LiteDatabase db)
     {
         _collection = db.GetCollection<PageVersion>("page_versions");
-        _collection.EnsureIndex(x => x.PageId);
-        _collection.EnsureIndex(x => x.ChangedAt);
+        _collection.EnsureIndex(nameof(PageVersion.PageId));
+        _collection.EnsureIndex(nameof(PageVersion.ChangedAt));
     }
 
     public Task<int> CreateAsync(PageVersion version)

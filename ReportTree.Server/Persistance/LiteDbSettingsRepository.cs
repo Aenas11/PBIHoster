@@ -12,7 +12,7 @@ public class LiteDbSettingsRepository : ISettingsRepository
     {
         _db = db;
         _collection = _db.GetCollection<AppSetting>("settings");
-        _collection.EnsureIndex(x => x.Key, true);
+        _collection.EnsureIndex(nameof(AppSetting.Key), true);
     }
 
     public Task<AppSetting?> GetByKeyAsync(string key)

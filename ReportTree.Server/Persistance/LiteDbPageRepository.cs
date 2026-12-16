@@ -14,8 +14,8 @@ namespace ReportTree.Server.Persistance
             _pages = _db.GetCollection<Page>("pages");
             
             // Create indexes for performance
-            _pages.EnsureIndex(x => x.ParentId);
-            _pages.EnsureIndex(x => x.IsPublic);
+            _pages.EnsureIndex(nameof(Page.ParentId));
+            _pages.EnsureIndex(nameof(Page.IsPublic));
         }
 
         public Task<IEnumerable<Page>> GetAllAsync()

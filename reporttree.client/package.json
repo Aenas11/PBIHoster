@@ -14,32 +14,32 @@
     "lint": "eslint . --fix --cache"
   },
   "dependencies": {
-    "@carbon/icons-vue": "^10.99.1",
-    "@carbon/styles": "^1.103.0",
-    "@carbon/themes": "^11.70.0",
-    "@carbon/web-components": "^2.51.1",
+    "@carbon/icons-vue": "^10.142.0",
+    "@carbon/styles": "^1.121.0",
+    "@carbon/themes": "^11.87.0",
+    "@carbon/web-components": "^2.69.0",
     "grid-layout-plus": "^1.1.1",
     "jwt-decode": "^4.0.0",
-    "pinia": "^3.0.4",
-    "powerbi-client": "^2.23.10",
-    "powerbi-models": "^2.0.1",
-    "vue": "^3.5.32",
-    "vue-router": "^5.0.4"
+    "pinia": "^4.1.0",
+    "powerbi-client": "^2.26.0",
+    "powerbi-models": "^2.2.0",
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@tsconfig/node20": "^20.1.9",
-    "@types/node": "^25.5.2",
-    "@vitejs/plugin-vue": "^6.0.5",
-    "@vue/eslint-config-typescript": "^14.7.0",
+    "@tsconfig/node20": "^20.1.11",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/eslint-config-typescript": "^14.9.0",
     "@vue/tsconfig": "^0.9.1",
-    "eslint": "^10.2.0",
-    "eslint-plugin-vue": "^10.8.0",
-    "globals": "^17.4.0",
-    "sass": "^1.99.0",
-    "typescript": "^6.0.2",
-    "vite": "^8.0.7",
-    "vue-tsc": "^3.2.6"
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
+    "sass": "^1.109.0",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4",
+    "vue-tsc": "^3.4.2"
   },
   "overrides": {
     "minimatch": ">=10.2.1"

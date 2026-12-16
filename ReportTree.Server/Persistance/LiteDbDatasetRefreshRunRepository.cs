@@ -10,10 +10,10 @@ public class LiteDbDatasetRefreshRunRepository : IDatasetRefreshRunRepository
     public LiteDbDatasetRefreshRunRepository(LiteDatabase db)
     {
         _collection = db.GetCollection<DatasetRefreshRun>("dataset_refresh_runs");
-        _collection.EnsureIndex(x => x.DatasetId);
-        _collection.EnsureIndex(x => x.ScheduleId);
-        _collection.EnsureIndex(x => x.Status);
-        _collection.EnsureIndex(x => x.RequestedAtUtc);
+        _collection.EnsureIndex(nameof(DatasetRefreshRun.DatasetId));
+        _collection.EnsureIndex(nameof(DatasetRefreshRun.ScheduleId));
+        _collection.EnsureIndex(nameof(DatasetRefreshRun.Status));
+        _collection.EnsureIndex(nameof(DatasetRefreshRun.RequestedAtUtc));
     }
 
     public Task AddAsync(DatasetRefreshRun run)
